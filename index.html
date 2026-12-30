@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Power play chess</title>
+<meta name="claude:search" content="A turn-based hockey power play simulator. You pick a formation such as 1-3-1, umbrella or five on the dice, then pass, skate, shoot or set up a one-timer one move at a time while four penalty killers and a goalie react. A coach grades every move like a chess engine, shows the best options and predicts the kill's response. Overhead rink on white with blue line blue and goal line red. Also: hockey tactics trainer, PP board, coaching whiteboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1218);--ink:light-dark(#10131a,#eef2f6);--soft:light-dark(#525a68,#a9b3c1);--line:light-dark(#d5dae2,#2e3643);--fill:light-dark(#f1f3f6,#1a202a);--blue:light-dark(#1346b0,#7ea6ff);--band:light-dark(#1346b0,#12357f);--red:light-dark(#c8102e,#ff6b7d);--redfill:#c8102e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+p{margin:0}
+.in{max-width:1240px;margin:auto;padding-inline:16px}
+header{background:var(--band);color:#fff;padding-block:16px}
+header .in{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(34px,5vw,46px)}
+#board{display:flex;gap:24px;font-weight:500}#board div{line-height:1.15}#board b{display:block;font:700 30px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding-block:14px}
+label{font-weight:600;font-size:14px;display:block}
+select,input[type=text]{width:100%;height:44px;margin-top:4px;padding:0 10px;font:500 16px Barlow,sans-serif;color:var(--ink);background:var(--fill);border:1px solid var(--line);border-radius:6px}
+button{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--fill);color:var(--ink);cursor:pointer}
+button:disabled{opacity:.45;cursor:default}button.main{background:var(--redfill);border-color:var(--redfill);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.play{display:grid;gap:20px 28px;padding-bottom:36px}
+@media(min-width:880px){.play{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);align-items:start}}
+#rink{display:block;width:100%;max-height:calc(100vh - 110px);touch-action:none;user-select:none;-webkit-user-select:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bar button{padding-inline:12px}
+#tip{color:var(--soft);font-size:15px;margin-top:8px;min-height:46px}
+.pl{cursor:grab}.pl:focus{outline:none}.pl:focus-visible .hit{stroke:#1346b0;stroke-width:.6}
+#say{border-bottom:1px solid var(--line);padding-bottom:16px}
+#grade{font-size:34px}#say p{margin-top:8px;max-width:66ch}
+.g0,.g1{color:var(--blue)}.g4,.g5{color:var(--red)}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-block:14px}
+.nums b{display:block;font:700 32px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}.nums span{font-size:14px;color:var(--soft);display:block;line-height:1.3;margin-top:3px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:6px 0 8px}
+h2{font-size:26px}
+.opt{display:block;width:100%;text-align:left;padding:9px 12px;margin-bottom:6px;position:relative;overflow:hidden;line-height:1.35;font-weight:400}
+.opt i{position:absolute;left:0;bottom:0;height:4px;background:var(--blue)}.opt b{font-weight:700}.opt .d{font-size:15px;color:var(--soft);display:block}
+.opt[aria-pressed=true]{background:var(--fill);color:var(--ink);border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}.opt em{font-style:normal;font-weight:700;color:var(--red);float:right;margin-left:8px}
+#log{list-style:none;padding:0;margin:0;max-height:230px;overflow:auto}#log li{display:flex;gap:10px;border-bottom:1px solid var(--line);padding:6px 0;font-size:15px}#log b{flex:0 0 84px}#log span{flex:1}
+#log button{min-height:30px;padding:0 10px;font-size:14px}
+#chart{width:100%;height:90px;display:block}
+.band{border-top:6px solid var(--redfill);padding-block:32px}
+.band h2{font-size:34px;margin-bottom:6px}.band>.in>p{max-width:70ch;color:var(--soft)}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:18px}.four svg{width:100%;border-radius:6px;display:block}.four h3{font-size:23px;margin:10px 0 4px}.four p{font-size:15px;margin-bottom:6px}
+.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:14px}.five div{display:grid;gap:6px}
+@media(max-width:879px){.four{grid-template-columns:repeat(2,minmax(0,1fr))}.five{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.set{grid-template-columns:repeat(2,minmax(0,1fr))}.nums b{font-size:27px}.four{grid-template-columns:minmax(0,1fr)}.four svg{max-width:300px}}
+a{color:var(--blue)}li{margin-bottom:6px}.src{padding-left:20px;max-width:75ch}
+</style></head><body>
+<header><div class="in"><h1>Power play chess</h1><div id="board"></div></div></header>
+<main>
+<div class="in">
+<div class="set">
+<label>Your power play<select id="form"></select></label>
+<label>Their penalty kill<select id="sys"><option value="diamond">Diamond</option><option value="box">2-2 box</option><option value="wedge">Wedge+1</option><option value="112">1-1-2 pressure</option><option value="mystery">Mystery: read it yourself</option></select></label>
+<label>How hard they press<select id="agg"><option value="0">Passive</option><option value="1">Balanced</option><option value="2">Aggressive</option></select></label>
+<label>Mode<select id="mode"><option value="live">Live: passes can be picked off</option><option value="board">Whiteboard: no turnovers</option></select></label>
+</div>
+<div class="play">
+<section aria-label="Rink">
+<svg id="rink" viewBox="-2 -2 89 84" role="group" aria-label="Offensive zone, net at the top"></svg>
+<div class="bar"><button class="main" id="shoot">Shoot</button><button id="arm" aria-pressed="false">One-timer</button><button id="undo">Take back</button><button id="fresh">New power play</button><button id="arrange" aria-pressed="false">Arrange</button><button id="lanes" aria-pressed="true">Lanes</button></div>
+<p id="tip" aria-live="polite"></p>
+</section>
+<section aria-label="Coach">
+<div id="say" aria-live="polite"><h2 id="grade"></h2><div id="why"></div></div>
+<div class="nums" id="nums"></div>
+<div class="row"><h2>Your best options</h2><button id="hints" aria-pressed="true">Show</button></div>
+<div id="opts"></div>
+<div class="row" style="margin-top:18px"><h2>This possession</h2><span id="acc"></span></div>
+<svg id="chart" role="img" aria-label="Scoring danger after each move"></svg>
+<ol id="log"></ol>
+</section>
+</div></div>
+<section class="band"><div class="in"><h2>Know the kill in front of you</h2><p>Each picture shows where the four killers stand with the puck on the right flank of a 1-3-1. These are the same rules they follow on the board above.</p><div class="four" id="scout"></div></div></section>
+<section class="band"><div class="in"><h2>Your five</h2><p>Add names and set which way each player shoots. A one-timer is stronger from the off wing: a right shot on the left side, a left shot on the right. Seen from above, attacking the net.</p><div class="five" id="five"></div></div></section>
+<section class="band"><div class="in"><h2>Where the numbers come from</h2>
+<ul class="src">
+<li>Shots after a pass across the slot scored 15.5% of the time in the public passing data, against 6.73% for passes from behind the net. That gap is why the simulator rewards making the goalie travel. <a href="https://www.nhl.com/kraken/news/analytics-with-alison-dangerous-passes-327627898">NHL.com on dangerous passes</a></li>
+<li>Edmonton moved from the wedge+1 to a 2-2 box in 2025-26. The wedge protects the slot. The box leaves the bumper alone in the middle. <a href="https://oilersnation.com/news/a-closer-look-at-edmonton-oilers-penalty-kill-struggles">OilersNation</a></li>
+<li>Seattle switched to a diamond in December 2025 to close the seam. It moves as one unit and pounces when the puck is contested on the wall. <a href="https://soundofhockey.com/2025/12/31/kraken-notebook-penalty-kill-improvement-cattons-number-change-and-much-more/">Sound of Hockey</a></li>
+<li>Formation roles follow The Coaches Site. <a href="https://members.thecoachessite.com/article/explained-power-play-formations">Power play formations explained</a></li>
+<li>The rest is a model, not tracking data. Pass completion, blocked lanes, skating reach, pressure and exact scoring chances are estimates tuned so that good but imperfect play scores at roughly an NHL rate. Use the percentages to compare options, not to predict a real game.</li>
+</ul></div></section>
+</main>
+<script src="engine.js"></script>
+<script>
+{
+const E=PP,$=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg';
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),pct=v=>v<.0095?'under 1%':Math.round(v*100)+'%';
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const SYS={diamond:['Diamond','One high, two across the middle, one low. It closes the cross-seam pass and gets close to shooters.','Beat it low. The lone low defender can be outnumbered, so work net front and goal line, then find the slot as the diamond collapses.'],
+box:['2-2 box','Two high, two low, mostly passive. It protects the net front and lets you have the outside.','Beat it in the middle. Move the bumper into the gap between the four, and hit them from the flank or goal line.'],
+wedge:['Wedge+1','A triangle guards the slot while one forward chases the puck.','Beat the chaser. Quick passes through the point make that forward skate, and the far flank opens before the triangle can turn.'],
+'112':['1-1-2 pressure','One forward hunts high, one sits in the slot, two defend low.','Beat the pressure. Move the puck before contact. Holding it invites the jump, and the space is behind the high forward.']};
+const FT={'131':'The threat is the pass across to a flank one-timer. The bumper holds killers in the middle.',umbrella:'Three high to shoot through two low screens. Look for tips, rebounds and downhill skating.',dice:'Four corners and one in the middle. Easy to keep the puck, harder to get inside, so move someone to the slot.',overR:'Outnumber them on the right wall, then punish the turn with the weak side.',overL:'Outnumber them on the left wall, then punish the turn with the weak side.',behind:'From behind the net the goalie must look back. Hit the circles and slot as killers turn their heads.'};
+const GR=['Best move','Great','Solid','Inaccurate','Mistake','Blunder'],PTS=[100,90,72,45,20,0];
+let store={};try{store=JSON.parse(localStorage.getItem('ppchess')||'{}')}catch(e){}
+const cfg=Object.assign({form:'131',sys:'diamond',agg:1,mode:'live',hints:true,lanes:true,names:['','','','',''],hands:['L','R','L','R','L'],pps:0,goals:0,custom:{}},store);
+if(!E.FORMS[cfg.form])cfg.form='131';
+const save=()=>{try{localStorage.setItem('ppchess',JSON.stringify(cfg))}catch(e){}};
+let S,A=[],hist=[],log=[],busy=false,sel=-1,arr=false,arm=false,drag=null,secret=false,rink=$('rink');
+const nm=i=>cfg.names[i].trim()||E.FORMS[S.form].roles[i];
+const SAY={'Net front':'net-front forward','Low left':'low left forward','Low right':'low right forward','Goal line':'goal-line forward','Behind net':'forward behind the net','Half wall':'half-wall forward','Weak side':'weak-side forward',Slot:'slot forward','High slot':'high-slot forward',Middle:'middle forward','Left circle':'left-circle forward','Right circle':'right-circle forward'};
+const the=i=>{const r=E.FORMS[S.form].roles[i];return cfg.names[i].trim()||'the '+(SAY[r]||r.toLowerCase())};
+const an=v=>{const p=pct(v);return(/^(8|11%|18%|under)/.test(p)?'an ':'a ')+p};
+const cap=t=>t[0].toUpperCase()+t.slice(1);
+
+/* ---------- rink ---------- */
+const boards='M0 82V28A28 28 0 0 1 28 0H57A28 28 0 0 1 85 28V82';
+const circ=x=>`<circle cx="${x}" cy="31" r="15" fill="none" stroke="#d2354a" stroke-width=".35"/><circle cx="${x}" cy="31" r="1" fill="#d2354a"/><path d="M${x-2.6} 28h-2M${x-2.6} 34h-2M${x+2.6} 28h2M${x+2.6} 34h2M${x-15.5} 28.5h-2M${x-15.5} 33.5h-2M${x+15.5} 28.5h2M${x+15.5} 33.5h2" stroke="#d2354a" stroke-width=".35"/>`;
+const ice=id=>`<defs><linearGradient id="ic${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f9fcfe"/><stop offset="1" stop-color="#e2edf3"/></linearGradient><clipPath id="cp${id}"><path d="${boards}Z"/></clipPath></defs>
+<path d="${boards}Z" fill="url(#ic${id})"/><g clip-path="url(#cp${id})"><path d="M-9 66 30 -8M6 88 66 -10M40 92 98 10" stroke="#fff" stroke-width="5" opacity=".55"/><path d="M0 11H85" stroke="#d2354a" stroke-width=".5"/><rect y="75" width="85" height="1.6" fill="#1346b0"/>${circ(20.5)}${circ(64.5)}<path d="M38 11v4.2a6 6 0 0 0 9 0V11Z" fill="#a9d3ec" stroke="#d2354a" stroke-width=".35"/></g>
+<path d="M39.5 11V9.4Q39.5 7.6 41.4 7.6h2.2q1.9 0 1.9 1.8V11Z" fill="#fff" stroke="#c8102e" stroke-width=".55"/><path d="M40.6 11V8M42.5 11V7.6M44.4 11V8M39.6 9.4h5.8" stroke="#9aa5b1" stroke-width=".18"/>
+<path d="${boards}" fill="none" stroke="#f5c518" stroke-width="1.5"/><path d="${boards}" fill="none" stroke="#fff" stroke-width=".5" transform="translate(42.5 41) scale(1.022) translate(-42.5 -41)"/>`;
+const sprite=(c,c2,h)=>`<ellipse cx=".5" cy=".7" rx="3" ry="2" fill="#0b1a33" opacity=".16"/><path d="M${h*1.6} -.7 ${h*2.6} -4 ${h*1.1} -4.7" fill="none" stroke="#2a2320" stroke-width=".5" stroke-linecap="round" stroke-linejoin="round"/><path d="M-2.9 .5Q-2.8 -1.4 0 -1.5 2.8 -1.4 2.9 .5 2.6 1.7 0 1.7 -2.6 1.7 -2.9 .5Z" fill="${c}"/><path d="M-2.7 .9Q0 1.9 2.7 .9L2.4 1.45Q0 2 -2.4 1.45Z" fill="${c2}"/><circle cx="${h*1.7}" cy="-1.1" r=".65" fill="#14181f"/><circle cx="${h*2.2}" cy="-2.6" r=".6" fill="#14181f"/><circle r="1.3" cy="-.1" fill="${c2}"/><path d="M-1 -.7Q0 -1.7 1 -.7" stroke="#fff" stroke-width=".35" fill="none"/>`;
+rink.innerHTML=ice('m')+'<g id="gl"></g><g id="gp"></g><g id="gD"></g><g id="gG"></g><g id="gA"></g><g id="gk"></g><g id="gn" pointer-events="none"></g><g id="gt"></g>';
+const lab=(t,c)=>`<text y="6.1" text-anchor="middle" font-family="Barlow,sans-serif" font-weight="700" font-size="3" fill="${c}" stroke="#fff" stroke-width=".7" paint-order="stroke">${t}</text>`;
+const mk=(g,h,at='')=>{const e=document.createElementNS(NS,'g');e.innerHTML=h;for(const k in at)e.setAttribute(k,at[k]);$(g).append(e);return e};
+let pA=[],pD=[],pG,puck,V;
+function build(){
+  $('gA').innerHTML=$('gD').innerHTML=$('gG').innerHTML=$('gk').innerHTML='';
+  pA=S.A.map((_,i)=>mk('gA',`<circle class="hit" r="5" fill="transparent"/><g class="b">${sprite('#c8102e','#8d0a1f',S.hands[i]==='R'?1:-1)}</g>${lab(esc(nm(i)),'#8d0a1f')}`,{class:'pl',tabindex:0,role:'button','aria-label':nm(i)+'. Enter passes here, arrow keys skate.','data-i':i}));
+  pD=S.D.map((_,i)=>mk('gD',`<g class="b">${sprite('#1c2b4d','#0c1530',1)}</g><text y="1.1" text-anchor="middle" font-family="Barlow,sans-serif" font-weight="700" font-size="2.9" fill="#fff" stroke="#0c1530" stroke-width=".7" paint-order="stroke">${E.DROLE[i]}</text>`));
+  pG=mk('gG','<g class="b"><rect x="-2.3" y="-1.1" width="2" height="2.1" rx=".5" fill="#fff" stroke="#1c2b4d" stroke-width=".3"/><rect x=".3" y="-1.1" width="2" height="2.1" rx=".5" fill="#fff" stroke="#1c2b4d" stroke-width=".3"/><ellipse rx="2" ry="1" cy=".5" fill="#1c2b4d"/><circle r=".8" cy=".3" fill="#0c1530"/></g>');
+  puck=mk('gk','<circle r="1" fill="#0b0d12" stroke="#fff" stroke-width=".25"/>');
+}
+const face=(a,b)=>Math.atan2(b.x-a.x,-(b.y-a.y))*180/Math.PI;
+function pose(s){
+  const me=s.A[s.c],h=s.hands[s.c]==='R'?1:-1,
+  A=s.A.map((p,i)=>({x:p.x,y:p.y,r:i===s.c?(p.y<13?face(p,{x:42.5,y:30}):face(p,E.NET)):face(p,me)})),t=A[s.c].r*Math.PI/180,dx=h*1.3,dy=-5.2;
+  const g=E.goalie(me);
+  return{A,D:s.D.map(p=>({x:p.x,y:p.y,r:face(p,me)})),G:{x:g.x,y:g.y,r:me.y<11?(me.x>42.5?90:-90):face(g,me)},k:{x:me.x+dx*Math.cos(t)-dy*Math.sin(t),y:me.y+dx*Math.sin(t)+dy*Math.cos(t),r:0}};
+}
+function put(v){V=v;const f=(e,p)=>{e.setAttribute('transform',`translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`);const b=e.querySelector('.b');if(b)b.setAttribute('transform',`rotate(${p.r.toFixed(1)})`)};
+  v.A.forEach((p,i)=>f(pA[i],p));v.D.forEach((p,i)=>f(pD[i],p));f(pG,v.G);f(puck,v.k)}
+const mix=(a,b,t)=>{const d=((b.r-a.r+540)%360)-180;return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,r:a.r+d*t}};
+function tween(to,ms,fast){
+  if(calm||document.hidden){put(to);return Promise.resolve()}
+  const a=V,t0=performance.now();
+  return new Promise(ok=>{let done=false;const end=()=>{if(!done){done=true;put(to);ok()}};setTimeout(end,ms+250);
+    (function f(n){if(done)return;const u=Math.min(1,Math.max(0,(n-t0)/ms)),e=u<.5?2*u*u:1-2*(1-u)**2,k=fast?Math.min(1,u*1.7):e;
+      if(u>=1)return end();put({A:a.A.map((p,i)=>mix(p,to.A[i],e)),D:a.D.map((p,i)=>mix(p,to.D[i],e)),G:mix(a.G,to.G,e),k:mix(a.k,to.k,k)});requestAnimationFrame(f)})(t0)});
+}
+const tone=p=>p>.8?'#1346b0':p>.55?'#7a5b00':'#c8102e';
+function lanes(){
+  $('gl').innerHTML=$('gn').innerHTML='';const mark=[];
+  if((!cfg.lanes&&!arm)||arr||S.over||busy)return;
+  const me=S.A[S.c],line=[],tag=[];
+  for(const k of E.looks(S)){if(k.i===S.c)continue;
+    const b=S.A[k.i],one=arm?A.find(o=>o.a.type==='onetime'&&o.a.to===k.i):null;if(arm&&!one)continue;
+    const c=arm?'#1346b0':tone(k.pc),tx=arm?pct(one.ok*one.xg).replace('under 1%','<1%').replace('<','&lt;'):Math.round(k.pc*100)+'%',all=[...S.A,...S.D],[x,y]=[.5,.6,.7,.4,.78,.3].map(u=>[me.x+(b.x-me.x)*u,me.y+(b.y-me.y)*u]).map((q,n)=>[q[0],q[1],Math.min(6,...all.map(p=>Math.hypot(p.x-q[0],p.y-q[1])))-n*.1]).sort((p,q)=>q[2]-p[2])[0];
+    line.push(`<path d="M${me.x} ${me.y}L${b.x} ${b.y}" stroke="${c}" stroke-width=".6" ${k.pc>.8?'':'stroke-dasharray="1.6 1.2"'} opacity=".6"/>`);
+    tag.push(`<rect x="${x-3.5}" y="${y-1.9}" width="7" height="3.8" rx="1.9" fill="#fff" stroke="${c}" stroke-width=".3"/><text x="${x}" y="${y+.1}" text-anchor="middle" dominant-baseline="central" font-family="Barlow,sans-serif" font-weight="700" font-size="2.8" fill="${c}">${tx}</text>`);
+    if(E.ready(b,S.hands[k.i])){const m=[[4.6,-3.4],[-4.6,-3.4],[5,1.6],[-5,1.6]].map(q=>({x:b.x+q[0],y:b.y+q[1]})).map(q=>[q,Math.min(...S.D.map(p=>E.dist(p,q)))]).sort((p,q)=>q[1]-p[1])[0][0];mark.push(`<g transform="translate(${m.x} ${m.y})"><circle r="2.3" fill="#1346b0" stroke="#fff" stroke-width=".4"/><text y=".1" text-anchor="middle" dominant-baseline="central" font-family="Barlow,sans-serif" font-weight="700" font-size="2.6" fill="#fff">1T</text></g>`)}
+    if(arm)line.push(`<path d="M${b.x} ${b.y}L42.5 12" stroke="#c8102e" stroke-width=".5" opacity=".45"/>`)}
+  $('gl').innerHTML=line.join('');$('gn').innerHTML=mark.join('')+tag.join('');
+}
+function preview(o){
+  if(!o){$('gp').innerHTML='';return}
+  const a=o.a,me=S.A[S.c],from=a.type==='move'?S.A[a.who]:me,to=a.type==='shoot'?E.NET:a.to!=null?S.A[a.to]:o.next.A[a.type==='move'?a.who:S.c];
+  let h=`<path d="M${from.x} ${from.y}L${to.x} ${to.y}" stroke="#c8102e" stroke-width="1.3" stroke-linecap="round"/><circle cx="${to.x}" cy="${to.y}" r="${a.type==='shoot'?1.6:3.6}" fill="none" stroke="#c8102e" stroke-width=".9"/>`;
+  if(a.type==='onetime')h+=`<path d="M${to.x} ${to.y}L42.5 11.5" stroke="#c8102e" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="2 1.8"/><circle cx="42.5" cy="11.5" r="1.6" fill="none" stroke="#c8102e" stroke-width=".9"/>`;
+  if(o.resp)h+=o.resp.D.map((d,i)=>`<path d="M${S.D[i].x} ${S.D[i].y}L${d.x} ${d.y}" stroke="#1c2b4d" stroke-width=".7" stroke-dasharray="1.2 .9"/><circle cx="${d.x}" cy="${d.y}" r="2.7" fill="#1c2b4d" fill-opacity=".2" stroke="#1c2b4d" stroke-width=".4"/>`).join('');
+  $('gp').innerHTML=h;
+}
+
+/* ---------- words ---------- */
+function dir(a,b){const x=b.x-a.x,y=b.y-a.y,o=[];if(Math.abs(y)>3)o.push(y<0?'toward the net':'higher');if(Math.abs(x)>3)o.push(x<0?'to the left':'to the right');return o.join(' and ')||'a step'}
+function moveText(o){const a=o.a;
+  if(a.type==='shoot')return S.fresh&&S.fresh.kind==='catch'?'Catch and shoot':S.fresh&&S.fresh.kind==='rebound'?'Shoot the rebound':'Shoot now';
+  if(a.type==='onetime')return 'One-timer: feed '+the(a.to);
+  if(a.type==='pass')return 'Pass to '+the(a.to);
+  const i=a.type==='carry'?S.c:a.who,b=o.next.A[i],z=E.zone(b),same=z===E.zone(S.A[i]);
+  return `${a.type==='carry'?'Skate the puck':'Move '+the(i)} ${same?dir(S.A[i],b):'to '+z}`}
+function laneShift(before,after){let up=null,dn=null;for(const k of after){if(k.i===S.c)continue;const p=before.find(q=>q.i===k.i);if(!p||p.pc===1)continue;const d=k.pc-p.pc;if(!up||d>up.d)up={i:k.i,d,a:p.pc,b:k.pc};if(!dn||d<dn.d)dn={i:k.i,d,a:p.pc,b:k.pc}}return{up,dn}}
+function optText(o){const a=o.a,s=o.shot;
+  if(a.type==='shoot'){const w=[];if(s.screen)w.push('there is a screen');if(s.block>.3)w.push(`${secret?'a killer':E.DROLE[s.blocker]} is in the lane`);if(s.press<6)w.push('you are being pressured');const L=E.dist(S.A[S.c],E.NET);if(L>45)w.push('it is a long way out');if(S.fresh&&S.fresh.kind==='catch')w.push('the goalie is still moving');return `${pct(o.xg)} to score${w.length?', '+w.join(' and '):''}.`}
+  if(a.to!=null){const one=a.type==='onetime',k=E.travel(S.A[S.c],S.A[a.to]),w=E.passProb(S.A[S.c],S.A[a.to],S.D).worst;let t=`${pct(o.ok)} to connect, then ${an(o.xg)} ${one?'one-timer':'shot'}.`;
+    if(!one){const b=E.bestLook(o.next);t=`${pct(o.ok)} to connect. `+(b.i===a.to?`Then ${an(b.xg)} catch and shoot.`:`Then ${the(b.i)} is ${an(b.pc)} pass for ${an(b.xg)} one-timer.`)}
+    if(one&&!E.ready(S.A[a.to],S.hands[a.to]))t+=E.dist(S.A[a.to],E.NET)<42?' Wrong side for that stick, so it comes off slower.':' Long range for a one-timer.';
+    if(k.seam)t+=' Crosses the seam, so the goalie has to push across.';else if(k.phi>.8)t+=' Makes the goalie turn.';
+    if(o.ok<.7&&w>=0)t+=` ${E.DROLE[w]} has a stick in that lane.`;
+    if(o.resp.press>=0)t+=` Expect ${E.DROLE[o.resp.press]} to jump it.`;return t}
+  const b=E.bestLook(o.next),own=b.i===S.c||b.i===o.next.c,now=E.looks(S),was=now.find(k=>k.i===b.i);
+  let t=own?`Sets up ${an(b.xg)} shot.`:`Then ${the(b.i)} is ${an(b.pc)} pass for ${an(b.xg)} one-timer${was&&was.pc<1&&b.pc-was.pc>.12?`, up from ${pct(was.pc)}`:''}.`;
+  if(o.ok<.95)t+=` ${pct(1-o.ok)} chance you lose the puck.`;if(o.resp.press>=0)t+=` Expect ${E.DROLE[o.resp.press]} to jump it.`;return t}
+function killText(old,s,r){
+  if(!r||!r.resp)return'';const D=s.D,who=i=>E.DROLE[i];let t='';
+  const me=S.A[S.c];
+  if(r.resp.press>=0)t=`${who(r.resp.press)} attacks the puck${r.resp.why.length?` because ${the(S.c)} is ${r.resp.why[0]}`:''}. `;
+  else{let b=0;D.forEach((d,i)=>{if(E.dist(d,old.D[i])>E.dist(D[b],old.D[b]))b=i});if(E.dist(D[b],old.D[b])>2)t=`${who(b)} moves most, ${dir(old.D[b],D[b]).replace('higher','up ice')}, now near ${E.zone(D[b])}. `;else t='The kill holds its shape. '}
+  const m=laneShift(E.looks(S,old.D),E.looks(S));
+  if(m.dn&&m.dn.d<-.08)t+=`That squeezes the pass to ${the(m.dn.i)}, ${pct(m.dn.a)} down to ${pct(m.dn.b)}. `;
+  if(m.up&&m.up.d>.08)t+=`It opens ${the(m.up.i)}, ${pct(m.up.a)} up to ${pct(m.up.b)}.`;
+  return t}
+const OUT={
+ goal:r=>`Goal. ${cap(the(r.shooter))} ${r.at?'buries the one-timer':'scores'} on ${an(r.shot.p)} chance.`,
+ block:r=>`${r.by>=0?E.DROLE[r.by]:'A killer'} blocks it. `+(r.keep?'You recover the puck.':'They clear it, and you need 18 seconds to set up again.'),
+ miss:r=>'The shot goes wide. '+(r.keep?'You win the race to the corner.':'It rims out of the zone, costing 18 seconds.'),
+ rebound:r=>r.keep?`Rebound. ${cap(the(r.to))} gets to it with the goalie down.`:'There is a rebound, but the kill gets there first and clears it.',
+ save:r=>'The goalie holds on. '+(r.keep?'You win the draw and set up again.':'They win the draw and clear it.'),
+ pick:r=>`${E.DROLE[r.by]} reads the pass and clears it. That one connected ${pct(r.ok)} of the time. 18 seconds gone.`,
+ missed:r=>`The pass misses its target and slides out of the zone. It connected ${pct(r.ok)} of the time. 18 seconds gone.`,
+ strip:r=>`${E.DROLE[r.by]} strips the puck and clears it. 18 seconds gone.`};
+
+/* ---------- turns ---------- */
+const sysName=()=>secret&&!S.over?'Hidden':SYS[S.sys][0];
+const dangerOf=()=>S.over?0:E.bestLook(S).v;
+function say(h,g,html){$('grade').textContent=h;$('grade').className=g==null?'':'g'+g;$('why').innerHTML=html.map(t=>t?`<p>${esc(t)}</p>`:'').join('')}
+function newPP(){
+  secret=cfg.sys==='mystery';const sys=secret?['diamond','box','wedge','112'][Math.random()*4|0]:cfg.sys;
+  S=E.start({form:cfg.form,sys,agg:+cfg.agg,hands:cfg.hands.slice(),custom:cfg.custom[cfg.form]||null});
+  hist=[];log=[];sel=-1;arm=false;build();put(pose(S));A=E.analyse(S);
+  say(E.FORMS[S.form].name+(secret?' against a mystery kill':' against the '+SYS[sys][0].toLowerCase().replace('2-2','2-2')),null,[FT[S.form],secret?'Watch who goes to the puck and who stays in the slot. The answer comes when the power play ends.':SYS[sys][2]]);
+  paint();
+}
+function snap(){return{S:E.clone(S),log:log.slice(),say:[$('grade').textContent,$('grade').className,$('why').innerHTML]}}
+function back(n){if(!hist.length||busy)return;const h=hist[n==null?hist.length-1:n];hist.length=n==null?hist.length-1:n;if(S.over&&!h.S.over){cfg.pps--;if(S.goal)cfg.goals--;save()}S=h.S;log=h.log;$('grade').textContent=h.say[0];$('grade').className=h.say[1];$('why').innerHTML=h.say[2];sel=-1;arm=false;put(pose(S));A=E.analyse(S);paint()}
+async function act(a){
+  if(busy||S.over||arr)return;
+  const mine=a.type==='shoot'||a.to!=null?A.find(o=>o.a.type===a.type&&o.a.to===a.to):E.rate(S,a);
+  const top=A[0],best=mine.q>top.q?mine:top,loss=best.q-mine.q,g=[.004,.012,.024,.045,.075].findIndex(v=>loss<v),G=g<0?5:g;
+  const text=moveText(mine),bestT=moveText(best),bestD=optText(best),d0=dangerOf(),old=S;
+  hist.push(snap());busy=true;arm=false;preview();$('gl').innerHTML=$('gn').innerHTML='';sel=-1;
+  const{s,r}=E.play(S,a,Math.random,cfg.mode==='board');
+  /* puck and player first, then the kill settles */
+  const mid=a.to!=null?{...E.apply(S,a).n,D:S.D}:a.type==='shoot'?null:{...E.apply(S,a).n,D:S.D};
+  let v;const at=r.at||S;
+  if(r.at)await tween(pose(r.at),420,true);
+  if(r.shot){v=pose(at);v.k={x:42.5,y:r.type==='goal'?9.3:r.type==='block'&&r.by>=0?at.D[r.by].y:13,r:0};if(r.type==='block'&&r.by>=0)v.k.x=at.D[r.by].x}
+  else if(['pick','strip','missed'].includes(r.type)){v=pose(S);v.k=r.type==='missed'?{x:S.A[a.to].x<42.5?4:81,y:78,r:0}:{x:S.D[r.by].x,y:S.D[r.by].y,r:0}}
+  else{v=pose(s.over?mid:s);if(!s.over)v.D=pose(s).D}
+  await tween(v,r.shot?380:560,a.type!=='carry'&&a.type!=='move');
+  if(r.reset||r.type!=='ok'){await new Promise(k=>setTimeout(k,calm?0:450));if(r.type!=='goal')await tween(pose(s),600)}
+  S=s;busy=false;
+  A=S.over?[]:E.analyse(S);const d1=dangerOf();
+  log.push({t:text,g:G,d:r.type==='goal'?.3:d1,r:r.type});
+  const out=OUT[r.type]?OUT[r.type](r):'',lines=[];
+  if(out)lines.push(out+(r.sh?' Worse, they score shorthanded on the rush.':''));
+  if(r.type==='ok'){
+    lines.push(d1>d0+.01?`Your best look rose from ${pct(d0)} to ${pct(d1)}.`:d1<d0-.01?`Your best look dropped from ${pct(d0)} to ${pct(d1)}.`:`Your best look stays about ${pct(d1)}.`);
+    if(r.bobble)lines.push(`${cap(the(S.c))} bobbles it, so the one-timer is gone.`);
+    lines.push(killText(old,s,r));
+  }
+  if(best!==mine&&G>1)lines.push(`Better was: ${bestT[0].toLowerCase()+bestT.slice(1)}. ${bestD}`);
+  if(r.shot&&!S.over&&S.mem[r.shooter]>.4)lines.push(`They have seen ${the(r.shooter)} shoot more than once and are shading that way.`);
+  let head=GR[G];
+  if(S.over){cfg.pps++;if(S.goal)cfg.goals++;save();head=S.goal?'Goal':'Penalty over';lines.push(`${S.goal?'Scored with '+clock(S.clock)+' left.':'They killed it off.'} Your decisions graded ${score()} out of 100.`+(secret?` The kill was a ${SYS[S.sys][0]}. ${SYS[S.sys][2]}`:''))}
+  say(head,S.over?null:G,lines);paint();
+}
+const clock=t=>{t=Math.max(0,Math.ceil(t));return(t/60|0)+':'+String(t%60).padStart(2,'0')};
+const score=()=>log.length?Math.round(log.reduce((a,l)=>a+PTS[l.g],0)/log.length):0;
+function pick(){const out=[],seen={};for(const o of A){const k=o.a.type==='move'?'m'+o.a.who:o.a.to!=null?o.a.type+o.a.to:o.a.type;if(seen[k])continue;seen[k]=1;out.push(o);if(out.length>5)break}
+  const sh=A.find(o=>o.a.type==='shoot');if(sh&&!out.includes(sh))out.push(sh);return out}
+let shown=[];
+function paint(){
+  $('board').innerHTML=`<div><b>${S.over&&!S.goal?'0:00':clock(S.clock)}</b>left</div><div><b>${cfg.goals} for ${cfg.pps}</b>power plays</div><div><b>${log.length?score():'–'}</b>decision grade</div>`;
+  const L=S.over?[]:E.looks(S),now=L.find(k=>k.i===S.c),ones=A.filter(o=>o.a.type==='onetime').sort((a,b)=>b.ok*b.xg-a.ok*a.xg),nx=ones[0]?{i:ones[0].a.to,v:ones[0].ok*ones[0].xg}:{i:S.c,v:0};
+  $('nums').innerHTML=S.over?'':`<div><b>${pct(now.xg)}</b><span>to score if you shoot now</span></div><div><b>${pct(nx.v)}</b><span>best one-timer: ${esc(the(nx.i))}</span></div><div><b>${sysName()}</b><span>their kill, ${['passive','balanced','aggressive'][S.agg]}</span></div>`;
+  shown=S.over||arr?[]:pick();const mx=shown[0]?shown[0].q:1;
+  $('hints').setAttribute('aria-pressed',cfg.hints);$('hints').textContent=cfg.hints?'Hide':'Show';
+  $('opts').innerHTML=S.over?'<button class="main" id="again">Play another</button>':arr?'<p>Finish arranging to see options.</p>':!cfg.hints?'<p>Hidden. Make your own read, and the coach will still grade it.</p>':shown.map((o,i)=>`<button class="opt" id="o${i}" data-o="${i}" aria-pressed="${sel===i}">${sel===i?'<em>Tap to play</em>':''}<b>${esc(moveText(o))}</b><span class="d">${esc(optText(o))}</span><i style="width:${Math.max(3,o.q/mx*100)}%"></i></button>`).join('');
+  preview(sel>=0?shown[sel]:null);lanes();
+  $('undo').disabled=!hist.length;$('shoot').disabled=$('arm').disabled=S.over||arr;$('arm').setAttribute('aria-pressed',arm);$('lanes').setAttribute('aria-pressed',cfg.lanes);
+  $('arrange').setAttribute('aria-pressed',arr);$('arrange').textContent=arr?'Done arranging':'Arrange';
+  $('tip').textContent=arr?'Drag anyone to a starting spot. The layout is remembered for this formation. Choose New power play to undo it.':S.over?'Start another power play, or take back your last move.':arm?'Pick who shoots it. Each number is the chance the pass connects and the one-timer scores. A blue 1T marks players well placed for it, on their off wing or in the middle. Tap One-timer again to cancel.':'Tap a teammate to pass. Drag anyone, with or without the puck, to skate them. Tap the net to shoot. For a pass and shot in one turn, press One-timer first; a blue 1T marks who is set for it. One action per turn, then the kill moves.';
+  $('acc').textContent=log.length?log.length+(log.length>1?' moves':' move'):'';
+  $('log').innerHTML=log.map((l,i)=>`<li><b class="g${l.g}">${GR[l.g]}</b><span>${esc(l.t)}${l.r==='goal'?', goal':['pick','strip','missed'].includes(l.r)?', lost the puck':''}</span><button data-b="${i}" aria-label="Replay from before move ${i+1}">Go back</button></li>`).reverse().join('');
+  draw();
+}
+function draw(){const c=$('chart'),w=c.clientWidth||300,d=[...log.map(l=>l.d)];if(!d.length){c.innerHTML='<text x="0" y="24" font-family="Barlow,sans-serif" font-size="15" fill="var(--soft)">Your scoring danger will chart here, move by move.</text>';return}
+  const m=Math.max(.2,...d),bw=Math.min(34,(w-4)/d.length);
+  c.innerHTML=`<path d="M0 74H${w}" stroke="var(--line)"/>`+d.map((v,i)=>`<rect x="${i*bw}" y="${74-v/m*56}" width="${Math.max(2,bw-3)}" height="${v/m*56+.5}" fill="${log[i].g>3?'var(--redfill)':'var(--blue)'}"/>`).join('')+`<text x="0" y="89" font-family="Barlow,sans-serif" font-size="13" fill="var(--soft)">Best look after each move, now ${pct(d[d.length-1])}. Red marks a mistake.</text>`}
+
+/* ---------- input ---------- */
+const pt=e=>{const m=rink.getScreenCTM().inverse();return new DOMPoint(e.clientX,e.clientY).matrixTransform(m)};
+rink.addEventListener('pointerdown',e=>{if(busy||S.over)return;const p=pt(e);let b=-1,bd=6;S.A.forEach((q,i)=>{const d=E.dist(p,q);if(d<bd){bd=d;b=i}});
+  if(b<0){if(!arr&&Math.abs(p.x-42.5)<5&&p.y>5&&p.y<15)act({type:'shoot'});return}
+  drag={i:b,x:p.x,y:p.y,id:e.pointerId,on:false};try{rink.setPointerCapture(e.pointerId)}catch(_){}});
+rink.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e),i=drag.i;if(!drag.on&&Math.hypot(p.x-drag.x,p.y-drag.y)<1.8)return;drag.on=true;
+  const o=S.A[i],t=i===S.c?'carry':'move',L=E.LIM[t];
+  if(arr){S.A[i]=E.clampPos(p);put(pose(S));return}
+  const n=E.apply(S,{type:t,who:i,x:p.x,y:p.y}),q=n.n.A[i];drag.to=q;
+  const k=i===S.c?E.shot(q,n.n.A,S.D,i,S.hands[i],n.n.fresh).p:0,pp=i===S.c?0:E.passProb(S.A[S.c],q,S.D).p;
+  $('gt').innerHTML=`<circle cx="${o.x}" cy="${o.y}" r="${L}" fill="#1346b0" fill-opacity=".08" stroke="#1346b0" stroke-width=".4" stroke-dasharray="1.5 1.2"/><path d="M${o.x} ${o.y}L${q.x} ${q.y}" stroke="#c8102e" stroke-width="1"/><circle cx="${q.x}" cy="${q.y}" r="3" fill="#c8102e" fill-opacity=".45"/>`;
+  $('tip').textContent=(i===S.c?`From here a shot scores ${pct(k)} before the kill reacts.`:`From here the pass connects ${pct(pp)} before the kill reacts.`)+(n.ok<.97?` ${pct(1-n.ok)} chance of losing the puck.`:'')});
+function drop(e){if(!drag)return;const d=drag;drag=null;$('gt').innerHTML='';if(e.type==='pointercancel'){paint();return}
+  if(arr){if(d.on){cfg.custom[S.form]=S.A.map(p=>[+p.x.toFixed(1),+p.y.toFixed(1)]);save();S.custom=cfg.custom[S.form];E.setup(S);put(pose(S))}return}
+  if(!d.on){if(d.i!==S.c){if(arm&&!E.canOne(S.A[d.i])){$('tip').textContent='No shot from behind the goal line. Pick someone in front of the net.';return}act({type:arm?'onetime':'pass',to:d.i})}else{$('tip').textContent=cap(the(d.i))+' has the puck. Drag to carry it, tap a teammate to pass, or tap the net to shoot.'}return}
+  if(d.to&&E.dist(d.to,S.A[d.i])>1.5)act({type:d.i===S.c?'carry':'move',who:d.i,x:d.to.x,y:d.to.y});else paint()}
+rink.addEventListener('pointerup',drop);rink.addEventListener('pointercancel',drop);
+rink.addEventListener('keydown',e=>{const t=e.target.closest('.pl');if(!t||busy||S.over||arr)return;const i=+t.dataset.i,k={ArrowUp:[0,-10],ArrowDown:[0,10],ArrowLeft:[-10,0],ArrowRight:[10,0]}[e.key];
+  if(k){e.preventDefault();act({type:i===S.c?'carry':'move',who:i,x:S.A[i].x+k[0],y:S.A[i].y+k[1]})}else if((e.key==='Enter'||e.key===' ')&&i!==S.c){e.preventDefault();if(!arm||E.canOne(S.A[i]))act({type:arm?'onetime':'pass',to:i})}});
+$('opts').addEventListener('click',e=>{if(e.target.id==='again')return newPP();const b=e.target.closest('.opt');if(!b||busy)return;const i=+b.dataset.o;if(sel===i)act(shown[i].a);else{sel=i;paint();$('o'+i).focus({preventScroll:true})}});
+$('log').addEventListener('click',e=>{const b=e.target.closest('button');if(b)back(+b.dataset.b)});
+$('shoot').onclick=()=>act({type:'shoot'});$('arm').onclick=()=>{if(busy)return;arm=!arm;sel=-1;paint()};$('undo').onclick=()=>back();
+$('fresh').onclick=()=>{if(busy)return;if(arr){delete cfg.custom[cfg.form];arr=false;save()}newPP()};
+$('arrange').onclick=()=>{if(busy)return;if(!arr){newPP();arr=true;paint()}else{arr=false;newPP()}};
+$('lanes').onclick=()=>{cfg.lanes=!cfg.lanes;save();paint()};$('hints').onclick=()=>{cfg.hints=!cfg.hints;sel=-1;save();paint()};
+$('form').innerHTML=Object.entries(E.FORMS).map(([k,f])=>`<option value="${k}">${f.name}</option>`).join('');
+for(const k of['form','sys','agg','mode']){$(k).value=cfg[k];$(k).onchange=e=>{if(busy){e.target.value=cfg[k];return}cfg[k]=e.target.value;save();if(k!=='mode'){arr=false;newPP();five()}}}
+function five(){$('five').innerHTML=cfg.names.map((n,i)=>`<div><label>${E.FORMS[cfg.form].roles[i]}<input type="text" id="n${i}" maxlength="14" value="${esc(n)}" placeholder="Name"></label><button id="h${i}" data-h="${i}">${cfg.hands[i]==='L'?'Left shot':'Right shot'}</button></div>`).join('')}
+$('five').addEventListener('input',e=>{const i=+e.target.id.slice(1);cfg.names[i]=e.target.value;save();if(!busy){build();put(pose(S));paint()}});
+$('five').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;const i=+b.dataset.h;cfg.hands[i]=cfg.hands[i]==='L'?'R':'L';S.hands[i]=cfg.hands[i];b.textContent=cfg.hands[i]==='L'?'Left shot':'Right shot';save();build();put(pose(S));if(!S.over)A=E.analyse(S);paint()});
+$('scout').innerHTML=['diamond','box','wedge','112'].map(k=>{const p={x:68,y:36},D=E.slots(k,p),P=E.FORMS['131'].pos;
+  return`<div><svg viewBox="-2 -2 89 84" role="img" aria-label="${SYS[k][0]} shape">${ice(k)}<path d="M${[...D].sort((a,b)=>Math.atan2(a.y-32,a.x-46)-Math.atan2(b.y-32,b.x-46)).map(d=>d.x+' '+d.y).join('L')}Z" fill="#1346b0" fill-opacity=".14" stroke="#1346b0" stroke-width=".6"/>${P.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="2.6" fill="#c8102e"/>`).join('')}${D.map(d=>`<circle cx="${d.x}" cy="${d.y}" r="3" fill="#1c2b4d"/>`).join('')}<circle cx="68" cy="31.5" r="1.3" fill="#0b0d12"/></svg><h3>${SYS[k][0]}</h3><p>${SYS[k][1]}</p><p>${SYS[k][2]}</p></div>`}).join('');
+const ro=new ResizeObserver(draw);ro.observe($('chart'));
+five();
+const hot=window.claude&&window.claude.hot;
+function boot(d){newPP();if(d&&d.S){S=d.S;log=d.log||[];hist=d.hist||[];secret=!!d.secret;build();put(pose(S));A=S.over?[]:E.analyse(S);if(d.say){$('grade').textContent=d.say[0];$('grade').className=d.say[1];$('why').innerHTML=d.say[2]}paint()}}
+if(hot&&hot.snapshot)hot.snapshot(()=>({...snap(),hist,secret}));
+if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data);
+}
+</script></body></html>
