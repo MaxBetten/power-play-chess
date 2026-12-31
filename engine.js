@@ -89,11 +89,12 @@
     }
     return false;
   };
-  /* Goalie travel and seam for a puck going a -> b */
+  /* What the puck did on its way a -> b. phi: how far the goalie turns.
+     cross (0..1): how fully it crossed the royal road, the middle line from the net to the circle tops. */
   function travel(a, b) {
-    const phi = a.y < GL ? 1.15 : abs(ang(a) - ang(b));
-    const seam = (a.x - CX) * (b.x - CX) < 0 && abs(a.x - CX) > 7 && abs(b.x - CX) > 7 && max(a.y, b.y) < 54 && min(a.y, b.y) >= GL;
-    return { phi, seam };
+    const phi = a.y < GL ? 1.15 : abs(ang(a) - ang(b)), ax = a.x - CX, bx = b.x - CX;
+    const cross = ax * bx < 0 && max(a.y, b.y) < 54 && min(a.y, b.y) >= GL ? min(1, min(abs(ax), abs(bx)) / 8) : 0;
+    return { phi, cross, seam: cross > .6, behind: a.y < GL, lowHigh: a.y >= GL && a.y < 36 && b.y > 47 };
   }
 
   function passProb(from, to, D) {
@@ -118,22 +119,30 @@
   const canOne = p => p.y > GL + .5;
   const ready = (p, hand) => canOne(p) && dist(p, NET) < 42 && offWing(p, hand);
 
-  /* Probability that a shot from p scores, blocks included. */
-  function shot(p, A, D, me, hand, fresh, close) {
+  /* Probability that a shot from p scores, blocks included. Weights are log-odds, set from
+     tracked NHL shots (see the sources on the page). Pass an array as F to get the reasons. */
+  function shot(p, A, D, me, hand, fresh, close, F) {
     if (p.y < GL + .5) return { p: .003, block: 0, screen: false, press: 99, blocker: -1 };
     const L = dist(p, NET), t = ang(p);
-    let z = -1.65 - .056 * L - 1.0 * t * t, screen = false;
+    let z = -1.5 - .056 * L - 1.0 * t * t, screen = false;
+    const add = (k, d) => { z += d; if (F) F.push({ k, d }); };
     for (let i = 0; i < 5; i++) if (i !== me && dist(A[i], NET) < 13 && L > 16 && A[i].y > GL && seg(A[i], NET, p).d < 3.8) screen = true;
-    if (screen) z += L > 38 ? .75 : .4;
-    if (fresh) {
-      if (fresh.kind === 'rebound') z += .95;
-      else {
-        const k = travel(fresh.from, p);
-        if (fresh.kind === 'pass') {
-          z += (offWing(p, hand) ? .35 : -.2) + 1.15 * min(1, k.phi / 1.4) + (k.seam ? .4 : 0);
-        } else if (fresh.kind === 'catch') z += .1 + .65 * min(1, k.phi / 1.4) + (k.seam ? .2 : 0); // the goalie has had a beat to recover
-        else z += .5 * min(1, k.phi / 1.2);
+    if (screen) add('screen', L > 38 ? .85 : .5);
+    const kind = fresh ? fresh.kind : 'set';
+    if (kind === 'rebound') add('rebound', .95);
+    else if (kind === 'set') { if (!screen) add('clear', -.35); }
+    else {
+      const k = travel(fresh.from, p), one = kind === 'pass';
+      if (one) { // quick release helps in close and costs accuracy from far out
+        add('one', .3 - .55 * min(1, max(0, (L - 28) / 20)));
+        if (!offWing(p, hand)) add('hand', -.4);
       }
+      if (k.cross) add('cross', (one ? 1.75 : kind === 'catch' ? 1.05 : 1.15) * k.cross);
+      if (k.behind) add('behind', one ? .45 : .3);
+      else if (k.cross < 1) { const v = (one ? .55 : .3) * min(1, k.phi / 1.2) * (1 - k.cross); if (v > .02) add('turn', v); }
+      if (k.lowHigh) add('lowHigh', .05);
+      if (fresh.chain) add('chain', .2);
+      if (!one && !screen && k.cross < .3 && !k.behind) add(kind === 'catch' ? 'settle' : 'clear', kind === 'catch' ? -.15 : -.25);
     }
     let open = 1, press = 99, blocker = -1, bv = 0;
     for (let i = 0; i < 4; i++) {
@@ -142,8 +151,19 @@
       if (q.raw > 0) { const v = .5 * exp(-(q.d * q.d) / 7.5); open *= 1 - v; if (v > bv) { bv = v; blocker = i; } }
     }
     const pd = press - (close || 0);
-    if (pd < 7) z -= .75 * (1 - max(0, pd) / 7);
+    if (pd < 7) add('press', -.75 * (1 - max(0, pd) / 7));
+    if (F) { // turn log-odds into "times as likely"
+      for (const f of F) f.x = sig(z) / sig(z - f.d);
+      if (open < .9) F.push({ k: 'block', x: open, by: blocker });
+    }
     return { p: open * sig(z), block: 1 - open, screen, press, blocker };
+  }
+  /* Why the puck carrier's shot is worth what it is. */
+  function explain(s) {
+    const F = [], q = shot(s.A[s.c], s.A, s.D, s.c, s.hands[s.c], s.fresh, 0, F), has = k => F.some(f => f.k === k && (f.x > 1.35 || k === 'lowHigh'));
+    const kind = s.fresh ? s.fresh.kind : 'set', base = { pass: 'one-timer', catch: 'catch and shoot', carry: 'shot in stride', rebound: 'rebound', set: 'set shot' }[kind];
+    const pre = has('cross') ? 'royal road ' : has('behind') ? 'behind-the-net ' : has('lowHigh') ? 'low-to-high ' : '';
+    return { p: q.p, F: F.filter(f => abs(f.x - 1) > .045 || f.k === 'lowHigh').sort((a, b) => abs(Math.log(b.x)) - abs(Math.log(a.x))), name: (q.screen ? 'screened ' : '') + pre + base };
   }
 
   const CONT = s => .11 * min(1, .15 + s.clock / 70);
@@ -220,7 +240,7 @@
     if (a.type === 'pass' || a.type === 'onetime') {
       const L = dist(me, s.A[a.to]);
       ok = passProb(me, s.A[a.to], s.D).p; n.c = a.to; n.still = 0; budget = min(9, 3 + .11 * L);
-      n.fresh = { kind: a.type === 'pass' ? 'catch' : 'pass', from: me };
+      n.fresh = { kind: a.type === 'pass' ? 'catch' : 'pass', from: me, chain: !!(s.fresh && s.fresh.kind === 'catch') };
       if (a.type === 'onetime') budget *= .55; // the shot is gone before they settle
     } else {
       const w = a.type === 'carry' ? s.c : a.who, lim = LIM[a.type];
@@ -297,7 +317,7 @@
       r.at = { A: s.A, D: s.D, c: s.c, hands: s.hands };
     }
     if (fire) {
-      const q = shot(s.A[s.c], s.A, s.D, s.c, s.hands[s.c], s.fresh); r.shot = q; r.shooter = s.c;
+      const q = shot(s.A[s.c], s.A, s.D, s.c, s.hands[s.c], s.fresh); r.shot = q; r.shooter = s.c; r.why = explain(s);
       s.clock -= cost; s.mem[s.c] = min(.75, s.mem[s.c] + .25);
       const x = rnd();
       if (x < q.p) { r.type = 'goal'; s.over = true; s.goal = true; return { s, r }; }
@@ -343,6 +363,6 @@
     return p.y > 42 ? 'the high slot' : 'the slot';
   }
 
-  const E = { CX, GL, NET, FORMS, DROLE, LIM, COST, slots, clampPos, step, dist, seg, goalie, travel, passProb, shot, ready, canOne, looks, danger, val, respond, apply, rate, bestLook, analyse, setup, start, play, zone, strip, clone };
+  const E = { CX, GL, NET, FORMS, DROLE, LIM, COST, slots, clampPos, step, dist, seg, goalie, travel, passProb, shot, explain, ready, canOne, looks, danger, val, respond, apply, rate, bestLook, analyse, setup, start, play, zone, strip, clone };
   root.PP = E; if (typeof module !== 'undefined') module.exports = E;
 })(typeof window !== 'undefined' ? window : globalThis);

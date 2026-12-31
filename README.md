@@ -9,6 +9,6 @@ A turn-based hockey power play simulator. Pick a formation, then pass, skate, sh
 - Tap the net to shoot.
 - Press One-timer, then tap the shooter, to pass and shoot in one turn.
 
-The percentages are model estimates for comparing options, not real tracking data.
+Every shot shows what helps or hurts it: a pass across the royal road, a one-timer, a screen, a blocked lane, or a goalie who is set with a clear look. Those effects are fitted to published NHL shot studies, listed on the page. The percentages are still model estimates for comparing options, not predictions.
 
 `index.html` is the page and `engine.js` holds the rules, penalty kill and scoring model. There is nothing to install or build.

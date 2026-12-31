@@ -35,6 +35,8 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .g0,.g1{color:var(--blue)}.g4,.g5{color:var(--red)}
 .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-block:14px}
 .nums b{display:block;font:700 32px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}.nums span{font-size:14px;color:var(--soft);display:block;line-height:1.3;margin-top:3px}
+.why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;padding-bottom:14px;margin-bottom:10px;border-bottom:1px solid var(--line)}.why:empty{display:none}.why h3{font-size:20px;margin-bottom:4px}.why ul{list-style:none;margin:0;padding:0;font-size:15px;line-height:1.35}.why li{display:flex;justify-content:space-between;gap:10px;margin:0;padding:3px 0}.why li b{flex:none;color:var(--blue);font-variant-numeric:tabular-nums}.why li.dn b{color:var(--red)}
+.ev{border-collapse:collapse;margin-top:16px;width:100%;max-width:760px;font-variant-numeric:tabular-nums}.ev th,.ev td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}.ev th{font-size:14px;color:var(--soft)}.ev td:nth-child(2){font-weight:700;white-space:nowrap}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:6px 0 8px}
 h2{font-size:26px}
 .opt{display:block;width:100%;text-align:left;padding:9px 12px;margin-bottom:6px;position:relative;overflow:hidden;line-height:1.35;font-weight:400}
@@ -48,7 +50,7 @@ h2{font-size:26px}
 .four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:18px}.four svg{width:100%;border-radius:6px;display:block}.four h3{font-size:23px;margin:10px 0 4px}.four p{font-size:15px;margin-bottom:6px}
 .five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:14px}.five div{display:grid;gap:6px}
 @media(max-width:879px){.four{grid-template-columns:repeat(2,minmax(0,1fr))}.five{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.set{grid-template-columns:repeat(2,minmax(0,1fr))}.nums b{font-size:27px}.four{grid-template-columns:minmax(0,1fr)}.four svg{max-width:300px}}
+@media(max-width:560px){.set{grid-template-columns:repeat(2,minmax(0,1fr))}.nums b{font-size:27px}.four{grid-template-columns:minmax(0,1fr)}.four svg{max-width:300px}.why{grid-template-columns:minmax(0,1fr)}.ev thead{display:none}.ev tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:10px 0;border-bottom:1px solid var(--line)}.ev td{border:0;padding:0}.ev td:first-child{font-weight:600}.ev td:last-child{grid-column:1/-1;color:var(--soft)}}
 a{color:var(--blue)}li{margin-bottom:6px}.src{padding-left:20px;max-width:75ch}
 </style></head><body>
 <header><div class="in"><h1>Power play chess</h1><div id="board"></div></div></header>
@@ -69,6 +71,7 @@ a{color:var(--blue)}li{margin-bottom:6px}.src{padding-left:20px;max-width:75ch}
 <section aria-label="Coach">
 <div id="say" aria-live="polite"><h2 id="grade"></h2><div id="why"></div></div>
 <div class="nums" id="nums"></div>
+<div class="why" id="reasons"></div>
 <div class="row"><h2>Your best options</h2><button id="hints" aria-pressed="true">Show</button></div>
 <div id="opts"></div>
 <div class="row" style="margin-top:18px"><h2>This possession</h2><span id="acc"></span></div>
@@ -77,10 +80,24 @@ a{color:var(--blue)}li{margin-bottom:6px}.src{padding-left:20px;max-width:75ch}
 </section>
 </div></div>
 <section class="band"><div class="in"><h2>Know the kill in front of you</h2><p>Each picture shows where the four killers stand with the puck on the right flank of a 1-3-1. These are the same rules they follow on the board above.</p><div class="four" id="scout"></div></div></section>
+<section class="band"><div class="in"><h2>What makes a shot dangerous</h2><p>The royal road is the line up the middle of the ice from the net to the top of the circles, dashed on the board above. Percentages are goals per shot attempt, counting misses and blocks, from 14,983 tracked NHL attempts at five on five unless noted.</p>
+<table class="ev"><thead><tr><th>Play</th><th>Scored</th><th>How the simulator uses it</th></tr></thead><tbody>
+<tr><td>One-timer across the royal road, from the scoring area</td><td>23.7%</td><td>The biggest boost in the game</td></tr>
+<tr><td>One-timer from the scoring area, same side</td><td>8.6%</td><td>A quick release helps, but far less without the crossing pass</td></tr>
+<tr><td>Royal road pass, caught and then shot</td><td>10.6%</td><td>Still strong, about half of the same pass one-timed (21.8%)</td></tr>
+<tr><td>One-timer from outside, same side</td><td>1.4%</td><td>From long range it is no better than a regular shot (2.0%), so the bonus fades to a penalty</td></tr>
+<tr><td>Screened against unscreened shot</td><td>6% to 3%</td><td>A big help, most of all from the point. Median expected goals in a separate model</td></tr>
+<tr><td>Low-to-high pass to the point</td><td>1.8%</td><td>Hardly helps by itself, because it ends in a long shot. Pair it with a screen. Same separate model</td></tr>
+<tr><td>Pass from behind the net</td><td>4.5%</td><td>A moderate boost. Same separate model</td></tr>
+<tr><td>Goalie set with a clear look</td><td>3% of shots on net</td><td>A penalty. Goalies were reported to stop 97% of these</td></tr>
+</tbody></table></div></section>
 <section class="band"><div class="in"><h2>Your five</h2><p>Add names and set which way each player shoots. A one-timer is stronger from the off wing: a right shot on the left side, a left shot on the right. Seen from above, attacking the net.</p><div class="five" id="five"></div></div></section>
 <section class="band"><div class="in"><h2>Where the numbers come from</h2>
 <ul class="src">
-<li>Shots after a pass across the slot scored 15.5% of the time in the public passing data, against 6.73% for passes from behind the net. That gap is why the simulator rewards making the goalie travel. <a href="https://www.nhl.com/kraken/news/analytics-with-alison-dangerous-passes-327627898">NHL.com on dangerous passes</a></li>
+<li>Shots after a pass across the slot scored 15.5% of the time in the public passing data, against 6.73% for passes from behind the net. <a href="https://www.nhl.com/kraken/news/analytics-with-alison-dangerous-passes-327627898">NHL.com on dangerous passes</a></li>
+<li>One-timer and royal road rates come from 2014-15 passing data. It is five on five because no large public power play set splits shots this way. <a href="https://www.nhlspecialteams.com/blog/2016/2/1/statistically-analyzing-hockeys-one-timer">Special Teams Project on one-timers</a></li>
+<li>Screen, low-to-high and behind-the-net effects come from a model of 72,000 unblocked shots. <a href="https://hockey-graphs.com/2019/08/15/expected-goals-model-with-pre-shot-movement-part-4-variable-importance/">Hockey Graphs on pre-shot movement</a></li>
+<li>The clear-look figure is former NHL goalie Steve Valiquette's, from 2014-15. <a href="https://www.thehockeynews.com/blog/whats-the-next-dimension-of-analytics-former-nhl-goalie-steve-valiquette-knows/">The Hockey News</a></li>
 <li>Edmonton moved from the wedge+1 to a 2-2 box in 2025-26. The wedge protects the slot. The box leaves the bumper alone in the middle. <a href="https://oilersnation.com/news/a-closer-look-at-edmonton-oilers-penalty-kill-struggles">OilersNation</a></li>
 <li>Seattle switched to a diamond in December 2025 to close the seam. It moves as one unit and pounces when the puck is contested on the wall. <a href="https://soundofhockey.com/2025/12/31/kraken-notebook-penalty-kill-improvement-cattons-number-change-and-much-more/">Sound of Hockey</a></li>
 <li>Formation roles follow The Coaches Site. <a href="https://members.thecoachessite.com/article/explained-power-play-formations">Power play formations explained</a></li>
@@ -105,6 +122,9 @@ if(!E.FORMS[cfg.form])cfg.form='131';
 const save=()=>{try{localStorage.setItem('ppchess',JSON.stringify(cfg))}catch(e){}};
 let S,A=[],hist=[],log=[],busy=false,sel=-1,arr=false,arm=false,drag=null,secret=false,rink=$('rink');
 const nm=i=>cfg.names[i].trim()||E.FORMS[S.form].roles[i];
+const WHY={screen:'Screen or tip in front',rebound:'Rebound, goalie is down',clear:'Goalie is set with a clear look',settle:'Goalie gets a moment to set',one:'One-timer release',hand:'Wrong side for that stick',cross:'Puck crossed the royal road',behind:'Fed from behind the net',turn:'Goalie had to turn',lowHigh:'Low-to-high pass, little help alone',chain:'Second quick pass in a row',press:'Defender on the shooter'};
+const whyText=f=>f.k==='block'?'Shooting lane blocked'+(secret?'':', mostly '+E.DROLE[f.by]):f.k==='one'&&f.x<1?'Long one-timer, hard to hit clean':WHY[f.k];
+const reasons=(s,t)=>{if(s.A[s.c].y<11.5)return`<div><h3>${t}</h3><ul><li><span>No angle from behind the goal line</span></li></ul></div>`;const e=E.explain(s);return`<div><h3>${esc(t)}: ${e.name}, ${Math.round(E.dist(s.A[s.c],E.NET))} ft</h3><ul>${e.F.slice(0,5).map(f=>`<li${f.x<1?' class="dn"':''}><span>${whyText(f)}</span><b>×${f.x.toFixed(1)}</b></li>`).join('')||'<li><span>Nothing special helping or hurting it</span></li>'}</ul></div>`};
 const SAY={'Net front':'net-front forward','Low left':'low left forward','Low right':'low right forward','Goal line':'goal-line forward','Behind net':'forward behind the net','Half wall':'half-wall forward','Weak side':'weak-side forward',Slot:'slot forward','High slot':'high-slot forward',Middle:'middle forward','Left circle':'left-circle forward','Right circle':'right-circle forward'};
 const the=i=>{const r=E.FORMS[S.form].roles[i];return cfg.names[i].trim()||'the '+(SAY[r]||r.toLowerCase())};
 const an=v=>{const p=pct(v);return(/^(8|11%|18%|under)/.test(p)?'an ':'a ')+p};
@@ -150,7 +170,7 @@ const tone=p=>p>.8?'#1346b0':p>.55?'#7a5b00':'#c8102e';
 function lanes(){
   $('gl').innerHTML=$('gn').innerHTML='';const mark=[];
   if((!cfg.lanes&&!arm)||arr||S.over||busy)return;
-  const me=S.A[S.c],line=[],tag=[];
+  const me=S.A[S.c],line=['<path d="M42.5 16V54" stroke="#1346b0" stroke-width=".45" stroke-dasharray="1.4 1.4" opacity=".45"/>'],tag=[];
   for(const k of E.looks(S)){if(k.i===S.c)continue;
     const b=S.A[k.i],one=arm?A.find(o=>o.a.type==='onetime'&&o.a.to===k.i):null;if(arm&&!one)continue;
     const c=arm?'#1346b0':tone(k.pc),tx=arm?pct(one.ok*one.xg).replace('under 1%','<1%').replace('<','&lt;'):Math.round(k.pc*100)+'%',all=[...S.A,...S.D],[x,y]=[.5,.6,.7,.4,.78,.3].map(u=>[me.x+(b.x-me.x)*u,me.y+(b.y-me.y)*u]).map((q,n)=>[q[0],q[1],Math.min(6,...all.map(p=>Math.hypot(p.x-q[0],p.y-q[1])))-n*.1]).sort((p,q)=>q[2]-p[2])[0];
@@ -179,11 +199,11 @@ function moveText(o){const a=o.a;
   return `${a.type==='carry'?'Skate the puck':'Move '+the(i)} ${same?dir(S.A[i],b):'to '+z}`}
 function laneShift(before,after){let up=null,dn=null;for(const k of after){if(k.i===S.c)continue;const p=before.find(q=>q.i===k.i);if(!p||p.pc===1)continue;const d=k.pc-p.pc;if(!up||d>up.d)up={i:k.i,d,a:p.pc,b:k.pc};if(!dn||d<dn.d)dn={i:k.i,d,a:p.pc,b:k.pc}}return{up,dn}}
 function optText(o){const a=o.a,s=o.shot;
-  if(a.type==='shoot'){const w=[];if(s.screen)w.push('there is a screen');if(s.block>.3)w.push(`${secret?'a killer':E.DROLE[s.blocker]} is in the lane`);if(s.press<6)w.push('you are being pressured');const L=E.dist(S.A[S.c],E.NET);if(L>45)w.push('it is a long way out');if(S.fresh&&S.fresh.kind==='catch')w.push('the goalie is still moving');return `${pct(o.xg)} to score${w.length?', '+w.join(' and '):''}.`}
+  if(a.type==='shoot'){const w=[];if(s.screen)w.push('there is a screen');if(s.block>.3)w.push(`${secret?'a killer':E.DROLE[s.blocker]} is in the lane`);if(s.press<6)w.push('you are being pressured');const L=E.dist(S.A[S.c],E.NET);if(L>45)w.push('it is a long way out');if(S.fresh&&S.fresh.kind==='catch')w.push(E.travel(S.fresh.from,S.A[S.c]).seam?'the puck just crossed the royal road':'the goalie is nearly set');return `${pct(o.xg)} to score${w.length?', '+w.join(' and '):''}.`}
   if(a.to!=null){const one=a.type==='onetime',k=E.travel(S.A[S.c],S.A[a.to]),w=E.passProb(S.A[S.c],S.A[a.to],S.D).worst;let t=`${pct(o.ok)} to connect, then ${an(o.xg)} ${one?'one-timer':'shot'}.`;
     if(!one){const b=E.bestLook(o.next);t=`${pct(o.ok)} to connect. `+(b.i===a.to?`Then ${an(b.xg)} catch and shoot.`:`Then ${the(b.i)} is ${an(b.pc)} pass for ${an(b.xg)} one-timer.`)}
     if(one&&!E.ready(S.A[a.to],S.hands[a.to]))t+=E.dist(S.A[a.to],E.NET)<42?' Wrong side for that stick, so it comes off slower.':' Long range for a one-timer.';
-    if(k.seam)t+=' Crosses the seam, so the goalie has to push across.';else if(k.phi>.8)t+=' Makes the goalie turn.';
+    if(k.seam)t+=' Crosses the royal road, so the goalie has to push across.';else if(k.behind)t+=' Comes from behind the net, so the goalie has to turn around.';else if(k.lowHigh)t+=' Low to high: it moves the kill, but the shot is from far out.';else if(k.phi>.8)t+=' Makes the goalie turn.';
     if(o.ok<.7&&w>=0)t+=` ${E.DROLE[w]} has a stick in that lane.`;
     if(o.resp.press>=0)t+=` Expect ${E.DROLE[o.resp.press]} to jump it.`;return t}
   const b=E.bestLook(o.next),own=b.i===S.c||b.i===o.next.c,now=E.looks(S),was=now.find(k=>k.i===b.i);
@@ -199,7 +219,7 @@ function killText(old,s,r){
   if(m.up&&m.up.d>.08)t+=`It opens ${the(m.up.i)}, ${pct(m.up.a)} up to ${pct(m.up.b)}.`;
   return t}
 const OUT={
- goal:r=>`Goal. ${cap(the(r.shooter))} ${r.at?'buries the one-timer':'scores'} on ${an(r.shot.p)} chance.`,
+ goal:r=>`Goal. ${cap(the(r.shooter))} ${r.at?'buries it':'scores'} on a ${r.why.name}, ${an(r.shot.p)} chance.`,
  block:r=>`${r.by>=0?E.DROLE[r.by]:'A killer'} blocks it. `+(r.keep?'You recover the puck.':'They clear it, and you need 18 seconds to set up again.'),
  miss:r=>'The shot goes wide. '+(r.keep?'You win the race to the corner.':'It rims out of the zone, costing 18 seconds.'),
  rebound:r=>r.keep?`Rebound. ${cap(the(r.to))} gets to it with the goalie down.`:'There is a rebound, but the kill gets there first and clears it.',
@@ -224,7 +244,7 @@ function back(n){if(!hist.length||busy)return;const h=hist[n==null?hist.length-1
 async function act(a){
   if(busy||S.over||arr)return;
   const mine=a.type==='shoot'||a.to!=null?A.find(o=>o.a.type===a.type&&o.a.to===a.to):E.rate(S,a);
-  const top=A[0],best=mine.q>top.q?mine:top,loss=best.q-mine.q,g=[.004,.012,.024,.045,.075].findIndex(v=>loss<v),G=g<0?5:g;
+  const top=A[0],best=mine.q>top.q?mine:top,loss=best.q-mine.q,g=[.004,.014,.03,.055,.09].findIndex(v=>loss<v),G=g<0?5:g;
   const text=moveText(mine),bestT=moveText(best),bestD=optText(best),d0=dangerOf(),old=S;
   hist.push(snap());busy=true;arm=false;preview();$('gl').innerHTML=$('gn').innerHTML='';sel=-1;
   const{s,r}=E.play(S,a,Math.random,cfg.mode==='board');
@@ -241,6 +261,7 @@ async function act(a){
   A=S.over?[]:E.analyse(S);const d1=dangerOf();
   log.push({t:text,g:G,d:r.type==='goal'?.3:d1,r:r.type});
   const out=OUT[r.type]?OUT[r.type](r):'',lines=[];
+  if(r.shot&&r.type!=='goal'){const f=r.why.F[0];lines.push(`That was a ${r.why.name}, ${an(r.shot.p)} chance.${f?` ${f.x>1?'Biggest help':'What hurt it most'}: ${whyText(f)[0].toLowerCase()+whyText(f).slice(1)}.`:''}`)}
   if(out)lines.push(out+(r.sh?' Worse, they score shorthanded on the rush.':''));
   if(r.type==='ok'){
     lines.push(d1>d0+.01?`Your best look rose from ${pct(d0)} to ${pct(d1)}.`:d1<d0-.01?`Your best look dropped from ${pct(d0)} to ${pct(d1)}.`:`Your best look stays about ${pct(d1)}.`);
@@ -262,6 +283,7 @@ function paint(){
   $('board').innerHTML=`<div><b>${S.over&&!S.goal?'0:00':clock(S.clock)}</b>left</div><div><b>${cfg.goals} for ${cfg.pps}</b>power plays</div><div><b>${log.length?score():'–'}</b>decision grade</div>`;
   const L=S.over?[]:E.looks(S),now=L.find(k=>k.i===S.c),ones=A.filter(o=>o.a.type==='onetime').sort((a,b)=>b.ok*b.xg-a.ok*a.xg),nx=ones[0]?{i:ones[0].a.to,v:ones[0].ok*ones[0].xg}:{i:S.c,v:0};
   $('nums').innerHTML=S.over?'':`<div><b>${pct(now.xg)}</b><span>to score if you shoot now</span></div><div><b>${pct(nx.v)}</b><span>best one-timer: ${esc(the(nx.i))}</span></div><div><b>${sysName()}</b><span>their kill, ${['passive','balanced','aggressive'][S.agg]}</span></div>`;
+  const o1=ones[0];$('reasons').innerHTML=S.over||arr?'':reasons(S,'Shoot now')+(o1?reasons(o1.next,'One-timer, '+the(o1.a.to).replace(/^the /,'')):'');
   shown=S.over||arr?[]:pick();const mx=shown[0]?shown[0].q:1;
   $('hints').setAttribute('aria-pressed',cfg.hints);$('hints').textContent=cfg.hints?'Hide':'Show';
   $('opts').innerHTML=S.over?'<button class="main" id="again">Play another</button>':arr?'<p>Finish arranging to see options.</p>':!cfg.hints?'<p>Hidden. Make your own read, and the coach will still grade it.</p>':shown.map((o,i)=>`<button class="opt" id="o${i}" data-o="${i}" aria-pressed="${sel===i}">${sel===i?'<em>Tap to play</em>':''}<b>${esc(moveText(o))}</b><span class="d">${esc(optText(o))}</span><i style="width:${Math.max(3,o.q/mx*100)}%"></i></button>`).join('');
